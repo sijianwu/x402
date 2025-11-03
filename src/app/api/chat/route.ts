@@ -1,8 +1,8 @@
-import { convertToModelMessages, stepCountIs, streamText, UIMessage } from "ai";
+import { convertToModelMessages, stepCountIs, streamText, UIMessage, tool } from "ai";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { experimental_createMCPClient as createMCPClient } from "ai";
+import { experimental_createMCPClient as createMCPClient } from "@ai-sdk/mcp";
 import { withPayment } from "x402-mcp";
-import { tool } from "ai";
+import { openai } from "@ai-sdk/openai";
 import z from "zod";
 import { getOrCreatePurchaserAccount } from "@/lib/accounts";
 import { env } from "@/lib/env";
@@ -10,7 +10,7 @@ import { env } from "@/lib/env";
 export const maxDuration = 30;
 
 export const POST = async (request: Request) => {
-  const { messages, model }: { messages: UIMessage[]; model: string } =
+  const { messages, model: modelString }: { messages: UIMessage[]; model: string } =
     await request.json();
 
   const account = await getOrCreatePurchaserAccount();
@@ -20,6 +20,14 @@ export const POST = async (request: Request) => {
   }).then((client) => withPayment(client, { account, network: env.NETWORK }));
 
   const tools = await mcpClient.tools();
+
+  // For local development, use OpenAI directly instead of AI Gateway
+  // Model string format: "openai/gpt-4o" -> extract "gpt-4o"
+  const modelName = modelString.includes('/')
+    ? modelString.split('/')[1]
+    : modelString;
+
+  const model = openai(modelName);
 
   const result = streamText({
     model,
