@@ -2,7 +2,7 @@ import { convertToModelMessages, stepCountIs, streamText, UIMessage, tool } from
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { experimental_createMCPClient as createMCPClient } from "@ai-sdk/mcp";
 import { withPayment } from "x402-mcp";
-import { openai } from "@ai-sdk/openai";
+import { createOpenAI } from "@ai-sdk/openai";
 import z from "zod";
 import { getOrCreatePurchaserAccount } from "@/lib/accounts";
 import { env } from "@/lib/env";
@@ -26,6 +26,12 @@ export const POST = async (request: Request) => {
   const modelName = modelString.includes('/')
     ? modelString.split('/')[1]
     : modelString;
+
+  // Support custom base URL for proxies (e.g., for regions where OpenAI is blocked)
+  const openai = createOpenAI({
+    apiKey: process.env.OPENAI_API_KEY,
+    baseURL: process.env.OPENAI_BASE_URL,
+  });
 
   const model = openai(modelName);
 
